@@ -1,7 +1,7 @@
 # label-audit-classifier
 
 STAT 841 (Fall 2026) final project, Project 1: Label Auditing.
-Group: Sana Sarin, Aidan, Zohayr.
+Group: Sana Sarin, Aidan, Zuhayr.
 
 A training set has some wrong labels, and an expert can review 0, 25, 50 or 100
 of them. Each review costs one unit, even if the label turns out to be correct.

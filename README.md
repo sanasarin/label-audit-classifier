@@ -24,6 +24,7 @@ is the course starter package, release 2.0. Its exact settings are in
 | `project1_label_audit/student.py` | Our ranking rule, `rank()` | Us (the only course file we edit) |
 | `reference_results/project1_development/` | Course reference run of the baselines | Nobody (course files, unchanged) |
 | `analysis/` | Our analysis and plotting scripts | Us |
+| `tests/` | Unit and runner-contract tests for `rank()` | Us |
 | `figures/` | Figures used in the report | Us |
 | `results/` | Run outputs (not committed; regenerate with the commands below) | Generated |
 
@@ -82,6 +83,21 @@ This adds rows for `student` and `student_quota_control`. Use a separate
 `--output` folder for every experiment, because a reused folder is overwritten.
 Run all three seeds (omit `--seed`) for any comparison. `--seed 841` is for
 debugging only.
+
+### Tests and checks
+
+```bash
+python -m unittest discover -s tests -v
+python analysis/compare_to_reference.py results/<experiment-name>
+```
+
+The tests check that our Newton solver reproduces the course learner, that
+the flip gains match scikit-learn refits, that `rank()` returns a valid,
+seed-independent permutation in the documented order, that it opens no files
+(so it cannot read oracle or test data), and that it works through the
+runner's own loader. The comparison script checks that the baseline rows and
+selections of any development run match the course reference exactly; rows
+for our rule are listed as not in the reference.
 
 ### Final test run
 

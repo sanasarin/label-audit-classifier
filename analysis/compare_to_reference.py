@@ -4,9 +4,12 @@ Usage:
     python analysis/compare_to_reference.py results/project1_development
 
 Checks every metrics.csv row (matched on seed, scenario, method, budget),
-the evaluation-only sensitivity CSV, and every *_selected.npy index file.
-Timing columns are reported but not compared, because they depend on the
-machine. Exit status is 1 if any non-timing value differs.
+the evaluation-only sensitivity CSV, and every *_selected.npy index file
+that the reference contains. Rows and files the reference does not have
+(the student rule and its control, from --include-student) are listed but
+are not differences. Timing columns are reported for the shared rows but
+not compared, because they depend on the machine. Exit status is 1 if a
+reference row or file is missing or any shared non-timing value differs.
 """
 import argparse
 import csv
@@ -26,12 +29,12 @@ def read(path, key):
         return {tuple(r[k] for k in key): r for r in csv.DictReader(f)}
 
 
-def compare_csv(name, key, ignore=(), atol=1e-12):
-    ours, ref = read(RUN / name, key), read(REFERENCE / name, key)
+def compare_csv(run, name, key, ignore=(), atol=1e-12):
+    ours, ref = read(run / name, key), read(REFERENCE / name, key)
     problems = []
-    if set(ours) != set(ref):
-        problems.append(f'{name}: row keys differ '
-                        f'(missing {sorted(set(ref) - set(ours))}, extra {sorted(set(ours) - set(ref))})')
+    missing = sorted(set(ref) - set(ours))
+    if missing:
+        problems.append(f'{name}: reference rows missing from this run: {missing}')
     for k in sorted(set(ours) & set(ref)):
         for field, ref_value in ref[k].items():
             if field in key or field in ignore:
@@ -43,40 +46,42 @@ def compare_csv(name, key, ignore=(), atol=1e-12):
                 same = a == b
             if not same:
                 problems.append(f'{name} {k} {field}: ours={a} reference={b}')
-    return len(set(ours) & set(ref)), problems
+    return len(set(ours) & set(ref)), len(set(ours) - set(ref)), problems
 
 
-def compare_selected():
-    ref_files = sorted(p.name for p in REFERENCE.glob('*_selected.npy'))
-    our_files = sorted(p.name for p in RUN.glob('*_selected.npy'))
-    problems = [f'selected file missing or extra: {n}' for n in sorted(set(ref_files) ^ set(our_files))]
-    for n in sorted(set(ref_files) & set(our_files)):
-        if not np.array_equal(np.load(RUN / n), np.load(REFERENCE / n)):
+def compare_selected(run):
+    ref_files = {p.name for p in REFERENCE.glob('*_selected.npy')}
+    our_files = {p.name for p in run.glob('*_selected.npy')}
+    problems = [f'reference selection file missing from this run: {n}' for n in sorted(ref_files - our_files)]
+    for n in sorted(ref_files & our_files):
+        if not np.array_equal(np.load(run / n), np.load(REFERENCE / n)):
             problems.append(f'selected indices differ: {n}')
-    return len(set(ref_files) & set(our_files)), problems
+    return len(ref_files & our_files), len(our_files - ref_files), problems
 
 
-def timing_summary():
-    ours, ref = read(RUN / 'metrics.csv', KEY), read(REFERENCE / 'metrics.csv', KEY)
+def timing_summary(run):
+    ours, ref = read(run / 'metrics.csv', KEY), read(REFERENCE / 'metrics.csv', KEY)
+    shared = set(ours) & set(ref)
     for field in TIMING:
-        a = sum(float(r[field]) for r in ours.values())
-        b = sum(float(r[field]) for r in ref.values())
-        print(f'  {field}: ours total {a:.3f} s, reference total {b:.3f} s (machine-dependent, not compared)')
+        a = sum(float(ours[k][field]) for k in shared)
+        b = sum(float(ref[k][field]) for k in shared)
+        print(f'  {field} over shared rows: ours {a:.3f} s, reference {b:.3f} s '
+              '(machine-dependent, not compared)')
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('run', type=Path, help='run folder containing metrics.csv')
-    RUN = parser.parse_args().run
+    run = parser.parse_args().run
 
-    n_rows, p1 = compare_csv('metrics.csv', KEY, ignore=TIMING)
-    n_sens, p2 = compare_csv('evaluation_only_sensitivity.csv', ('seed', 'scenario'))
-    n_sel, p3 = compare_selected()
+    n_rows, x_rows, p1 = compare_csv(run, 'metrics.csv', KEY, ignore=TIMING)
+    n_sens, _, p2 = compare_csv(run, 'evaluation_only_sensitivity.csv', ('seed', 'scenario'))
+    n_sel, x_sel, p3 = compare_selected(run)
     problems = p1 + p2 + p3
-    print(f'metrics.csv: {n_rows} rows compared')
+    print(f'metrics.csv: {n_rows} rows compared, {x_rows} rows not in the reference')
     print(f'evaluation_only_sensitivity.csv: {n_sens} rows compared')
-    print(f'*_selected.npy: {n_sel} files compared')
-    timing_summary()
+    print(f'*_selected.npy: {n_sel} files compared, {x_sel} files not in the reference')
+    timing_summary(run)
     for p in problems:
         print('DIFF', p)
     print('MATCH' if not problems else f'{len(problems)} differences')

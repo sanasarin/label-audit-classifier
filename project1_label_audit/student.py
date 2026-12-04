@@ -7,10 +7,10 @@ of 0,...,n-1. The runner reveals clean labels only after selections.
 
 Rule
 ----
-The error_score baseline ranks by e_i = P(label i is wrong), estimated
-from p_oof. That ignores what a correction would do to the learner. This
-rule instead ranks by the expected improvement in validation loss if the
-expert reviews point i:
+The error_score baseline ranks by e_i, the out-of-fold probability of the
+other class (e_i = 1 - p_oof_i if y_i = 1, else p_oof_i). That ignores
+what a correction would do to the learner. This rule instead ranks by the
+expected improvement in validation loss if the expert reviews point i:
 
     score_i = e_i * g_i
 
@@ -18,6 +18,12 @@ where g_i is the decrease in class-balanced validation log-loss when
 label i is flipped and the course learner is refit. If the label was
 already correct the expert changes nothing, so the expected gain of a
 review is e_i * g_i + (1 - e_i) * 0.
+
+e_i is used exactly as error_score uses it, so the only difference from
+that baseline is g_i. It is not a calibrated P(label wrong): the learner
+is fit with balanced class weights, so p_oof behaves as if both classes
+had prior 1/2. This overstates e_i for observed class 0 relative to
+observed class 1.
 
 The learner is StandardScaler + LogisticRegression(C=1, balanced). With
 Z = [standardised X; 1] ((d+1) by n), sklearn minimises
@@ -33,8 +39,10 @@ We solve it by Newton-Raphson / IRLS:
     H    = P + Z diag(s * p * (1 - p)) Z'
     b   <- b - H^{-1} grad
 
-stopping when max |step| < 1e-11, with a cap of 100 iterations. Each
-refit is warm-started at the base fit, so it takes only a few steps.
+stopping when max |step| < 1e-11; failing to stop within 100 iterations
+raises an error rather than returning an unconverged fit. Each refit is
+warm-started at the base fit, so it takes only a few steps. As in
+StandardScaler, a zero-variance feature is centred but not scaled.
 
 Pseudocode
 ----------
@@ -66,6 +74,13 @@ def _design(X, mu, sd):
     return np.vstack([(X - mu) / sd, np.ones((1, X.shape[1]))])
 
 
+def _penalty(dim):
+    """L2 penalty matrix: identity on the weights, zero on the intercept."""
+    P = np.eye(dim)
+    P[-1, -1] = 0.0
+    return P
+
+
 def _balanced_weights(y):
     n = y.size
     n1 = y.sum()
@@ -81,8 +96,7 @@ def _fit(Z, y, b0):
 
     Returns the coefficients and the number of Newton steps taken.
     """
-    P = np.eye(Z.shape[0])
-    P[-1, -1] = 0.0
+    P = _penalty(Z.shape[0])
     s = _balanced_weights(y)
     b = b0.copy()
     for it in range(1, _MAX_ITER + 1):
@@ -92,8 +106,8 @@ def _fit(Z, y, b0):
         step = np.linalg.solve(H, grad)
         b = b - step
         if np.abs(step).max() < _TOL:
-            break
-    return b, it
+            return b, it
+    raise RuntimeError(f'Newton-Raphson did not converge in {_MAX_ITER} iterations.')
 
 
 def _balanced_log_loss(b, Zv, yv):
@@ -113,11 +127,11 @@ def flip_gains(X_train, y_observed, X_validation, y_validation, diagnostics=None
     yv = np.asarray(y_validation, dtype=float)
     mu = X_train.mean(axis=1, keepdims=True)
     sd = X_train.std(axis=1, keepdims=True)
+    sd[sd == 0.0] = 1.0
     Z = _design(X_train, mu, sd)
     Zv = _design(X_validation, mu, sd)
 
-    P = np.eye(Z.shape[0])
-    P[-1, -1] = 0.0
+    P = _penalty(Z.shape[0])
 
     b0, max_iter = _fit(Z, y, np.zeros(Z.shape[0]))
     max_grad = np.abs(_gradient(b0, Z, y, _balanced_weights(y), P)).max()

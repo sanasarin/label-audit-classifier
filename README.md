@@ -84,6 +84,16 @@ This adds rows for `student` and `student_quota_control`. Use a separate
 Run all three seeds (omit `--seed`) for any comparison. `--seed 841` is for
 debugging only.
 
+Calibration ablation (error_score and our rule, each with and without a
+prior-shift correction of `p_oof`; development split only, clean labels
+used for evaluation only). The `--check` folder must be a run with
+`--include-student`; the script exits 1 unless its uncalibrated rows equal
+the runner's:
+
+```bash
+python analysis/calibration_ablation.py --output results/calibration_ablation_dev --check results/<experiment-name>
+```
+
 ### Tests and checks
 
 ```bash

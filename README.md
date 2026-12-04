@@ -99,6 +99,20 @@ runner's own loader. The comparison script checks that the baseline rows and
 selections of any development run match the course reference exactly; rows
 for our rule are listed as not in the reference.
 
+### Worked example (notebook)
+
+`analysis/worked_example.ipynb` picks two training points that error_score
+and our rule rank in opposite orders (on `asymmetric_841`), shows the
+arithmetic, checks it against scikit-learn refits and saves
+`figures/worked_example_asymmetric_841.png`. Clean labels are read only in
+its last, evaluation-only cell. It is committed with its outputs; to
+re-run it headless:
+
+```bash
+python -m pip install nbclient==0.11.0 nbformat==5.11.1 ipykernel==7.4.0
+jupyter execute --inplace analysis/worked_example.ipynb
+```
+
 ### Final test run
 
 Run this once only, after the code is frozen and the group has agreed:

@@ -10,9 +10,6 @@ __pycache__/
 venv/
 env/
 
-# Experiment outputs (regenerate with run.py; report figures go in figures/)
-results/
-
 # OS / editor
 .DS_Store
 .vscode/

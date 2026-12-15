@@ -94,6 +94,15 @@ the runner's:
 python analysis/calibration_ablation.py --output results/calibration_ablation_dev --check results/<experiment-name>
 ```
 
+Post hoc checks of the flip gains (report Appendix A): solver diagnostics,
+agreement with first-order influence approximations, and how single-flip
+gains add up when several labels are flipped together. Uses only the inputs
+`rank()` receives (no oracle labels, no test data) and does not change the rule:
+
+```bash
+python analysis/flip_gain_checks.py --output results/flip_gain_checks_dev
+```
+
 ### Tests and checks
 
 ```bash

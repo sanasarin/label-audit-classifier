@@ -140,6 +140,16 @@ Run this once only, after the code is frozen and the group has agreed:
 python run.py --project 1 --split test --include-student --output results/project1_test_final
 ```
 
+The frozen run is in `results/project1_test_final/`. The development run with the same rule is in `results/rank_review_dev/`.
+
+### Results figure and tables
+
+In the report the rule is called ECV. In these CSVs it is `student`, and its quota-matched control is `student_quota_control`. This script reads those CSVs only. It writes `figures/test_curves.pdf` (every seed as a thin line, the mean in bold) and `analysis/results_tables.tex`. Paste that generated file into Overleaf. It is not committed.
+
+```bash
+python analysis/make_results.py
+```
+
 ## Protocol rules we follow
 
 - Only `project1_label_audit/student.py` is edited. The course files and the

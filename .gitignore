@@ -10,6 +10,9 @@ __pycache__/
 venv/
 env/
 
+# Generated LaTeX tables to paste into Overleaf. Recreate with analysis/make_results.py.
+analysis/results_tables.tex
+
 # OS / editor
 .DS_Store
 .vscode/

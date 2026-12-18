@@ -62,6 +62,11 @@ python -m pip install numpy==2.3.5 scipy==1.17.0 scikit-learn==1.8.0 matplotlib=
 All commands below assume the virtual environment is active and are run from
 the repository root.
 
+With scikit-learn 1.10 or later, the course learner prints a FutureWarning
+that `C` is deprecated. The results are unchanged: a fresh install from
+`requirements.txt` (numpy 2.5.5, scikit-learn 1.10.0) reproduced every
+committed development row exactly.
+
 ## Running
 
 ### Baselines (development split)
@@ -152,7 +157,7 @@ The frozen run is in `results/project1_test_final/`. The development run with th
 
 ### Results figure and tables
 
-In the report the rule is called ECV. In these CSVs it is `student`, and its quota-matched control is `student_quota_control`. This script reads those CSVs only. It writes `figures/test_curves.pdf` (every seed as a thin line, the mean in bold) and `analysis/results_tables.tex`. Paste that generated file into Overleaf. It is not committed.
+In the report the rule is called ECV. In these CSVs it is `student`, and its quota-matched control is `student_quota_control`. This script reads those CSVs only. It writes `figures/test_curves.pdf` and `.png` (every seed as a thin line, the mean in bold) and `analysis/results_tables.tex`, a LaTeX draft of the tables that is not committed. It also prints the paired-difference counts, the recall comparison with the control, the selection times and the budget-100 means. The tables in the final report use these numbers with their own captions and column headings.
 
 ```bash
 python analysis/make_results.py
@@ -167,7 +172,7 @@ All test-split numbers come from `results/project1_test_final/metrics.csv`.
 | Figure 2 (curves by budget), Table 2 (paired differences), Table 3 (wrong labels found and class-1 audits), the recall comparison with the control, selection times | `python analysis/make_results.py` |
 | Table 1 and Figure 3 (worked example, `asymmetric_841`) | `analysis/worked_example.ipynb` |
 | Section 3: overlaps with first-order influence (49–67 fixed weights, 97–100 reweighted), joint/sum of flip gains, n0/n1, validation class-1 counts, Newton steps | `python analysis/flip_gain_checks.py` |
-| Abstract and Section 5 means at budget 100 | `results/project1_test_final/metrics.csv`, averaged over seeds |
+| Abstract and Section 5 means at budget 100 (balanced accuracy, wrong labels found) | `python analysis/make_results.py` |
 
 ## Protocol rules we follow
 

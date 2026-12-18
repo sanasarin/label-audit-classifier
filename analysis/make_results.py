@@ -237,6 +237,13 @@ def main():
     print(f"asymmetric recall_0 higher than control: {higher_0}/9")
     print(f"asymmetric recall_1 lower than control: {lower_1}/9")
     print("recall_1 exceptions (seed, budget, ECV - control):", exceptions)
+    for scenario in SCENARIOS:
+        means = []
+        for method in ("student", "student_quota_control", "error_score"):
+            ba = sum(value(test, seed, scenario, method, 100, "balanced_accuracy") for seed in SEEDS) / 3
+            found = sum(value(test, seed, scenario, method, 100, "wrong_labels_found") for seed in SEEDS) / 3
+            means.append(f"{method} BA {ba:.4f}, found {found:.1f}")
+        print(f"{scenario} budget 100 means: " + "; ".join(means))
     mix, ecv_lo, ecv_hi, error_lo, error_hi = mix_table(test)
     print(f"selection seconds ECV {ecv_lo:.3f}-{ecv_hi:.3f}, error_score {error_lo:.3f}-{error_hi:.3f}")
     test_caption = (

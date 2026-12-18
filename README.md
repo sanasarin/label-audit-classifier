@@ -1,7 +1,7 @@
 # label-audit-classifier
 
 STAT 841 (Fall 2026) final project, Project 1: Label Auditing.
-Group: Sana Sarin, Aidan, Zuhayr.
+Group 5: Sana Sarin, Zuhayr Ahmed, Aidan Schneider.
 
 A training set has some wrong labels, and an expert can review 0, 25, 50 or 100
 of them. Each review costs one unit, even if the label turns out to be correct.
@@ -9,6 +9,12 @@ We write one static ranking rule that chooses which training labels to review.
 The question is whether ranking by the likely value of a correction (how much
 fixing that label changes the fixed learner) improves classification more than
 ranking only by the probability that the label is wrong, and when it does not.
+
+The report calls our rule ECV (expected correction value): the out-of-fold
+probability that a label is wrong times the drop in class-balanced validation
+log-loss when that label is flipped and the learner is refit exactly. In the
+runner's CSV files it is `student`, and its quota-matched control is
+`student_quota_control`.
 
 The benchmark (data, learner, baselines, quota-matched control and evaluation)
 is the course starter package, release 2.0. Its exact settings are in
@@ -84,7 +90,8 @@ This adds rows for `student` and `student_quota_control`. Use a separate
 Run all three seeds (omit `--seed`) for any comparison. `--seed 841` is for
 debugging only.
 
-Calibration ablation (error_score and our rule, each with and without a
+Calibration ablation, a development-only side experiment that the final
+report does not include (error_score and our rule, each with and without a
 prior-shift correction of `p_oof`; development split only, clean labels
 used for evaluation only). The `--check` folder must be a run with
 `--include-student`; the script exits 1 unless its uncalibrated rows equal
@@ -94,7 +101,7 @@ the runner's:
 python analysis/calibration_ablation.py --output results/calibration_ablation_dev --check results/<experiment-name>
 ```
 
-Post hoc checks of the flip gains (report Appendix A): solver diagnostics,
+Post hoc checks of the flip gains (numbers quoted in report Section 3): solver diagnostics,
 agreement with first-order influence approximations, and how single-flip
 gains add up when several labels are flipped together. Uses only the inputs
 `rank()` receives (no oracle labels, no test data) and does not change the rule:
@@ -134,7 +141,8 @@ jupyter execute --inplace analysis/worked_example.ipynb
 
 ### Final test run
 
-Run this once only, after the code is frozen and the group has agreed:
+This was run once, on 2026-12-13, after the rule was frozen on 2026-12-04.
+Do not run it again. The command is kept for the record:
 
 ```bash
 python run.py --project 1 --split test --include-student --output results/project1_test_final
@@ -149,6 +157,17 @@ In the report the rule is called ECV. In these CSVs it is `student`, and its quo
 ```bash
 python analysis/make_results.py
 ```
+
+## Where each report number comes from
+
+All test-split numbers come from `results/project1_test_final/metrics.csv`.
+
+| Report item | Source |
+| --- | --- |
+| Figure 2 (curves by budget), Table 2 (paired differences), Table 3 (wrong labels found and class-1 audits), the recall comparison with the control, selection times | `python analysis/make_results.py` |
+| Table 1 and Figure 3 (worked example, `asymmetric_841`) | `analysis/worked_example.ipynb` |
+| Section 3: overlaps with first-order influence (49–67 fixed weights, 97–100 reweighted), joint/sum of flip gains, n0/n1, validation class-1 counts, Newton steps | `python analysis/flip_gain_checks.py` |
+| Abstract and Section 5 means at budget 100 | `results/project1_test_final/metrics.csv`, averaged over seeds |
 
 ## Protocol rules we follow
 

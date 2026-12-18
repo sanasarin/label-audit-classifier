@@ -1,4 +1,4 @@
-"""Post hoc checks of the flip gains g used by rank() (report Appendix A).
+"""Post hoc checks of the flip gains g used by rank() (quoted in report Section 3).
 
 Uses only what rank() receives: X_train, y_observed, X_validation,
 y_validation and p_oof (recomputed exactly as p1.py does). It reads no
